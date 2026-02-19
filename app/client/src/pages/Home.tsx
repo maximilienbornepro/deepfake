@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Profile } from '../types';
 import { profilesApi } from '../services/api';
 import { useJobs } from '../hooks/useJobs';
@@ -14,7 +14,8 @@ export function Home() {
   const [showProfileManager, setShowProfileManager] = useState(false);
   const [currentVideo, setCurrentVideo] = useState<string | null>(null);
   const { jobs, loading, createJob, deleteJob } = useJobs();
-  const { connected, subscribeToJob } = useSocket();
+  const { connected, subscribeToJob, unsubscribeFromJob } = useSocket();
+  const subscribedJobsRef = useRef<Set<string>>(new Set());
 
   const fetchProfiles = useCallback(async () => {
     try {
@@ -29,17 +30,36 @@ export function Home() {
     fetchProfiles();
   }, [fetchProfiles]);
 
-  // Subscribe to all active jobs
+  // Subscribe to active jobs (only new ones)
   useEffect(() => {
-    const activeJobs = jobs.filter(j =>
-      ['pending', 'uploading', 'generating', 'swapping', 'downloading'].includes(j.status)
+    const activeStatuses = ['pending', 'uploading', 'generating', 'swapping', 'downloading'];
+    const activeJobIds = new Set(
+      jobs.filter(j => activeStatuses.includes(j.status)).map(j => j.id)
     );
-    activeJobs.forEach(job => subscribeToJob(job.id));
-  }, [jobs, subscribeToJob]);
+
+    // Subscribe to new active jobs
+    activeJobIds.forEach(jobId => {
+      if (!subscribedJobsRef.current.has(jobId)) {
+        subscribedJobsRef.current.add(jobId);
+        subscribeToJob(jobId);
+      }
+    });
+
+    // Unsubscribe from completed jobs
+    subscribedJobsRef.current.forEach(jobId => {
+      if (!activeJobIds.has(jobId)) {
+        subscribedJobsRef.current.delete(jobId);
+        unsubscribeFromJob(jobId);
+      }
+    });
+  }, [jobs, subscribeToJob, unsubscribeFromJob]);
 
   const handleCreateJob = async (input: Parameters<typeof createJob>[0]) => {
     const job = await createJob(input);
-    subscribeToJob(job.id);
+    if (!subscribedJobsRef.current.has(job.id)) {
+      subscribedJobsRef.current.add(job.id);
+      subscribeToJob(job.id);
+    }
   };
 
   return (
