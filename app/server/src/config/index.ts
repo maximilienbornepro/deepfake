@@ -8,7 +8,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/videogen',
 
   runpod: {
-    apiUrl: process.env.RUNPOD_API_URL || 'https://tuhn95busssjem-8888.proxy.runpod.net',
+    apiUrl: process.env.RUNPOD_API_URL || 'https://tuhn95busssjem-8889.proxy.runpod.net',
     // Legacy SSH config (kept for reference)
     host: process.env.RUNPOD_HOST || 'tuhn95busssjem-64411ea3@ssh.runpod.io',
     sshKeyPath: process.env.SSH_KEY_PATH?.replace('~', process.env.HOME || '') ||

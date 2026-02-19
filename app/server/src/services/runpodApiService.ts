@@ -22,6 +22,12 @@ export interface FaceSwapRequest {
   target_video: string;
 }
 
+export interface I2VRequest {
+  image_path: string;
+  prompt: string;
+  size: string;
+}
+
 export interface FilesResponse {
   inputs: string[];
   outputs: string[];
@@ -91,6 +97,21 @@ export class RunpodApiService {
     if (!response.ok) {
       const text = await response.text();
       throw new Error(`Face swap request failed: ${text}`);
+    }
+
+    return await response.json() as { job_id: string; output: string };
+  }
+
+  async startI2V(req: I2VRequest): Promise<{ job_id: string; output: string }> {
+    const response = await fetch(`${this.baseUrl}/i2v`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(req),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`I2V request failed: ${text}`);
     }
 
     return await response.json() as { job_id: string; output: string };

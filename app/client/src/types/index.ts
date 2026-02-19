@@ -1,4 +1,5 @@
 export type JobStatus = 'pending' | 'uploading' | 'generating' | 'swapping' | 'downloading' | 'completed' | 'failed';
+export type JobMode = 't2v_faceswap' | 'i2v';
 
 export interface Job {
   id: string;
@@ -6,6 +7,7 @@ export interface Job {
   profile_id: string | null;
   source_image_path: string | null;
   video_size: string;
+  mode: JobMode;
   status: JobStatus;
   progress: number;
   current_step: string | null;
@@ -29,6 +31,7 @@ export interface CreateJobInput {
   profile_id?: string;
   video_size?: string;
   image?: File;
+  mode?: JobMode;
 }
 
 export interface CreateProfileInput {

@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
-import { CreateJobInput, Profile, VIDEO_SIZES } from '../../types';
+import { CreateJobInput, Profile, VIDEO_SIZES, JobMode } from '../../types';
 import styles from './JobForm.module.css';
 
 // Prompt par defaut pour optimiser le face swap
 const DEFAULT_PROMPT_PREFIX = `A mixed-race man with glasses, facing the camera frontally, full face visible at all times, no profile view, minimal arm movements, arms staying close to the body, `;
+
+// Description des modes
+const MODES = [
+  {
+    value: 'i2v' as JobMode,
+    label: 'Image to Video (Phantom)',
+    description: 'Preserve votre identite - format paysage uniquement (832x480)',
+  },
+  {
+    value: 't2v_faceswap' as JobMode,
+    label: 'Text to Video + Face Swap',
+    description: 'Plus flexible - tous formats (portrait/paysage)',
+  },
+];
 
 interface JobFormProps {
   profiles: Profile[];
@@ -12,6 +26,7 @@ interface JobFormProps {
 }
 
 export function JobForm({ profiles, onSubmit, disabled }: JobFormProps) {
+  const [mode, setMode] = useState<JobMode>('i2v');
   const [prompt, setPrompt] = useState('');
   const [profileId, setProfileId] = useState<string>('');
   const [videoSize, setVideoSize] = useState('480*832');
@@ -43,7 +58,8 @@ export function JobForm({ profiles, onSubmit, disabled }: JobFormProps) {
 
     try {
       setSubmitting(true);
-      const finalPrompt = useDefaultPrompt
+      // Only apply default prompt for t2v_faceswap mode
+      const finalPrompt = (mode === 't2v_faceswap' && useDefaultPrompt)
         ? DEFAULT_PROMPT_PREFIX + prompt.trim()
         : prompt.trim();
 
@@ -52,6 +68,7 @@ export function JobForm({ profiles, onSubmit, disabled }: JobFormProps) {
         profile_id: useCustomImage ? undefined : profileId,
         video_size: videoSize,
         image: useCustomImage ? imageFile! : undefined,
+        mode,
       });
 
       // Reset form
@@ -73,45 +90,71 @@ export function JobForm({ profiles, onSubmit, disabled }: JobFormProps) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
+      {/* Mode selector */}
       <div className={styles.field}>
-        <label htmlFor="prompt">Prompt</label>
+        <label>Mode de generation</label>
+        <div className={styles.modeSelector}>
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              className={`${styles.modeBtn} ${mode === m.value ? styles.active : ''}`}
+              onClick={() => setMode(m.value)}
+              disabled={disabled || submitting}
+            >
+              <span className={styles.modeLabel}>{m.label}</span>
+              <span className={styles.modeDesc}>{m.description}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.field}>
+        <label htmlFor="prompt">
+          {mode === 'i2v' ? 'Prompt (mouvement a generer)' : 'Prompt'}
+        </label>
         <textarea
           id="prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Decrivez la video a generer..."
+          placeholder={mode === 'i2v'
+            ? "Decrivez le mouvement (ex: walking, talking, dancing...)"
+            : "Decrivez la video a generer..."}
           rows={3}
           disabled={disabled || submitting}
         />
       </div>
 
-      <div className={styles.field}>
-        <div className={styles.checkboxRow}>
-          <input
-            type="checkbox"
-            id="useDefaultPrompt"
-            checked={useDefaultPrompt}
-            onChange={(e) => setUseDefaultPrompt(e.target.checked)}
-            disabled={disabled || submitting}
-          />
-          <label htmlFor="useDefaultPrompt">
-            Ajouter instructions par defaut (optimise pour face swap)
-          </label>
-          <button
-            type="button"
-            className={styles.infoBtn}
-            onClick={() => setShowDefaultPrompt(!showDefaultPrompt)}
-          >
-            {showDefaultPrompt ? 'Masquer' : 'Voir'}
-          </button>
-        </div>
-        {showDefaultPrompt && (
-          <div className={styles.defaultPrompt}>
-            <strong>Prompt par defaut :</strong>
-            <p>{DEFAULT_PROMPT_PREFIX}</p>
+      {/* Default prompt option - only for t2v_faceswap mode */}
+      {mode === 't2v_faceswap' && (
+        <div className={styles.field}>
+          <div className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              id="useDefaultPrompt"
+              checked={useDefaultPrompt}
+              onChange={(e) => setUseDefaultPrompt(e.target.checked)}
+              disabled={disabled || submitting}
+            />
+            <label htmlFor="useDefaultPrompt">
+              Ajouter instructions par defaut (optimise pour face swap)
+            </label>
+            <button
+              type="button"
+              className={styles.infoBtn}
+              onClick={() => setShowDefaultPrompt(!showDefaultPrompt)}
+            >
+              {showDefaultPrompt ? 'Masquer' : 'Voir'}
+            </button>
           </div>
-        )}
-      </div>
+          {showDefaultPrompt && (
+            <div className={styles.defaultPrompt}>
+              <strong>Prompt par defaut :</strong>
+              <p>{DEFAULT_PROMPT_PREFIX}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className={styles.field}>
         <label>Photo source</label>

@@ -42,12 +42,16 @@ export function createJobRoutes(
   // Create a new job
   router.post('/', upload.single('image'), async (req: Request, res: Response) => {
     try {
-      const { prompt, profile_id, video_size } = req.body;
+      const { prompt, profile_id, video_size, mode } = req.body;
 
       if (!prompt) {
         res.status(400).json({ error: 'Prompt is required' });
         return;
       }
+
+      // Validate mode
+      const validModes = ['t2v_faceswap', 'i2v'];
+      const jobMode = validModes.includes(mode) ? mode : 't2v_faceswap';
 
       // Validate profile if provided
       if (profile_id) {
@@ -69,6 +73,7 @@ export function createJobRoutes(
         profile_id: profile_id || undefined,
         source_image_path: req.file?.path,
         video_size: video_size || '480*832',
+        mode: jobMode,
       });
 
       // Add to queue

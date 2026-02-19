@@ -23,6 +23,10 @@ export const jobsApi = {
       formData.append('image', input.image);
     }
 
+    if (input.mode) {
+      formData.append('mode', input.mode);
+    }
+
     const response = await api.post<Job>('/jobs', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

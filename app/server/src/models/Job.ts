@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 
 export type JobStatus = 'pending' | 'uploading' | 'generating' | 'swapping' | 'downloading' | 'completed' | 'failed';
+export type JobMode = 't2v_faceswap' | 'i2v';
 
 export interface Job {
   id: string;
@@ -8,6 +9,7 @@ export interface Job {
   profile_id: string | null;
   source_image_path: string | null;
   video_size: string;
+  mode: JobMode;
   status: JobStatus;
   progress: number;
   current_step: string | null;
@@ -23,19 +25,20 @@ export interface CreateJobInput {
   profile_id?: string;
   source_image_path?: string;
   video_size?: string;
+  mode?: JobMode;
 }
 
 export class JobModel {
   constructor(private pool: Pool) {}
 
   async create(input: CreateJobInput): Promise<Job> {
-    const { prompt, profile_id, source_image_path, video_size = '480*832' } = input;
+    const { prompt, profile_id, source_image_path, video_size = '480*832', mode = 't2v_faceswap' } = input;
 
     const result = await this.pool.query<Job>(
-      `INSERT INTO jobs (prompt, profile_id, source_image_path, video_size)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO jobs (prompt, profile_id, source_image_path, video_size, mode)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [prompt, profile_id || null, source_image_path || null, video_size]
+      [prompt, profile_id || null, source_image_path || null, video_size, mode]
     );
 
     return result.rows[0];

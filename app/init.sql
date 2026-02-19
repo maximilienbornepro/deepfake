@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
   source_image_path TEXT,
   video_size VARCHAR(20) DEFAULT '480*832',
+  mode VARCHAR(20) DEFAULT 't2v_faceswap',
   status VARCHAR(50) DEFAULT 'pending',
   progress INTEGER DEFAULT 0,
   current_step VARCHAR(100),
@@ -23,6 +24,14 @@ CREATE TABLE IF NOT EXISTS jobs (
   created_at TIMESTAMP DEFAULT NOW(),
   completed_at TIMESTAMP
 );
+
+-- Migration: Add mode column if not exists (for existing databases)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'jobs' AND column_name = 'mode') THEN
+    ALTER TABLE jobs ADD COLUMN mode VARCHAR(20) DEFAULT 't2v_faceswap';
+  END IF;
+END $$;
 
 -- Create indexes
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
